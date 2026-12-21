@@ -16,6 +16,11 @@ export function createApp(config) {
   app.use(cors({ origin: config.clientOrigin }));
   app.use(express.json({ limit: '20kb' }));
 
+  // Visiting the API's root address in a browser shows what it is instead of an error.
+  app.get('/', (req, res) => {
+    res.json({ name: 'PlaceTrack API', status: 'running', health: '/api/health' });
+  });
+
   app.get('/api/health', async (req, res) => {
     const up = await pingDatabase().then(() => true, () => false);
     res.status(up ? 200 : 503).json({ status: up ? 'ok' : 'database unavailable' });
