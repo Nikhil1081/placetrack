@@ -57,6 +57,7 @@ export const createApplicationSchema = z.object({
 export const updateApplicationSchema = z
   .object(fields)
   .partial()
+  .strict()
   .refine((body) => Object.keys(body).length > 0, 'Nothing to update');
 
 export const listQuerySchema = z.object({

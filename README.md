@@ -79,9 +79,21 @@ npm run dev:client    # App on http://localhost:5173
 ```bash
 npm test
 ```
-This runs 10 integration tests against a real PostgreSQL database named `placetrack_test`, whose tables are **emptied** before and after. The default is `postgresql://postgres@127.0.0.1:5432/placetrack_test`; set `TEST_DATABASE_URL` to change it (the name must end in `_test`).
+This runs 11 integration tests against a real PostgreSQL database named `placetrack_test`, whose tables are **emptied** before and after, plus a database-independent schema validation test. The default is `postgresql://postgres@127.0.0.1:5432/placetrack_test`; set `TEST_DATABASE_URL` to change it (the name must end in `_test`).
 
-The tests cover registration, sign-in, rejected tokens, create/update/delete, access between users, invalid input, search/sort/pagination, the summary, clearing a date, literal `%`/`_` in search, and cascading deletes. The main screens were also checked in Chrome at desktop and phone widths.
+The tests cover registration, sign-in, rejected tokens, create/update/delete, access between users, invalid input (including unknown update fields), search/sort/pagination, the summary, clearing a date, literal `%`/`_` in search, and cascading deletes. The main screens were also checked in Chrome at desktop and phone widths.
+
+To run the schema test without PostgreSQL, use `node --test tests/validation.test.js` from `server/`. In this development environment, that test passed; the integration tests could not run because PostgreSQL was unavailable at `127.0.0.1:5432`.
+
+## CodeZero AI IDE usage
+
+I used CodeZero AI IDE with its Copilot provider during development. I independently checked its findings and suggestions:
+
+| Activity | How CodeZero helped | Independent verification and outcome |
+|---|---|---|
+| Traced application updates | Mapped the client save flow through the API route, validation schema and controller. | Read the route and controller to confirm validation runs before the update; narrowed the issue to PATCH input validation. |
+| Diagnosed misspelled PATCH fields | Identified that Zod strips unknown object keys by default and suggested strict update validation. | Reproduced `{ company: 'Acme', compnay: 'Typo' }` being accepted before the fix. Added `.strict()` and a regression test that rejects the typo while accepting a valid partial update. |
+| Reviewed the validation change | Reviewed the strict schema and regression tests for compatibility and coverage; noted that create requests remain non-strict. | The standalone schema test passes. The API integration test is present but could not be verified here because PostgreSQL was unavailable; scope remains limited to PATCH. |
 
 ### Bug found during testing
 On a 390px screen the action buttons squeezed the application text into a very narrow column. Giving the text column a minimum flex width makes the buttons wrap below it.

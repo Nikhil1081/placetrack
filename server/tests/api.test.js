@@ -152,6 +152,21 @@ describe('applications', () => {
     assert.equal(badId.status, 404);
   });
 
+  test('rejects unknown fields in updates without changing the record', async () => {
+    const token = await signUp('a@example.com');
+    const { data } = await add(token);
+
+    const patch = await api(`/applications/${data.id}`, {
+      method: 'PATCH',
+      token,
+      body: { company: 'Changed', compnay: 'Typo' },
+    });
+    assert.equal(patch.status, 400);
+
+    const list = await api('/applications', { token });
+    assert.equal(list.data.items[0].company, 'Acme');
+  });
+
   test('searches, filters, sorts and paginates', async () => {
     const token = await signUp('a@example.com');
     await add(token, { company: 'zeta', nextDate: '2026-12-25' });
