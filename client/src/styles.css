@@ -395,8 +395,10 @@ a { color: var(--green); }
   .topbar { min-height: 66px; padding: 0 20px; }
   .topbar-caption { display: none; }
   .dashboard-shell { width: min(100% - 32px, 620px); padding-top: 34px; }
-  .welcome-row { align-items: flex-start; flex-direction: column; gap: 17px; margin-bottom: 23px; }
-  .welcome-row h1 { max-width: 520px; }
+  .welcome-row { align-items: stretch; flex-direction: column; gap: 17px; margin-bottom: 23px; }
+  .welcome-row > div { min-width: 0; max-width: 100%; }
+  .welcome-row h1 { max-width: 100%; overflow-wrap: anywhere; }
+  .welcome-copy { max-width: 100%; }
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .tile { min-height: 92px; padding: 13px; border-radius: 13px; }
   .tile strong { font-size: 1.5rem; }

@@ -106,15 +106,15 @@ The frontend can be published to GitHub Pages with the manual workflow in `.gith
 Render does not host MongoDB for this service. Create a MongoDB Atlas database named `placetrack`, then set `MONGODB_URI` in the Render service's private environment settings. Also set `CLIENT_ORIGIN=https://nikhil1081.github.io`; Render generates the `JWT_SECRET` from the Blueprint. Keep the Atlas user password only in the Atlas connection string stored in Render's environment settings. Restrict Atlas network access to the Render service's outbound IP ranges where available. Do not commit database credentials or place secrets in the frontend. The free Render web service may sleep when idle.
 
 ## Screenshots
-Taken from the app running locally (production build on `localhost:5173` and API on `localhost:5000`).
+Captured from the locally running Vite frontend (`localhost:5173`) and API (`localhost:5000`) with temporary sample data.
 
 | Dashboard | Validation |
 |---|---|
 | ![Dashboard](docs/screenshots/2-dashboard.png) | ![Validation](docs/screenshots/3-validation.png) |
 
-| Sign in | Filter by status | Phone |
-|---|---|---|
-| ![Sign in](docs/screenshots/1-sign-in.png) | ![Filter](docs/screenshots/4-filter-interview.png) | ![Mobile](docs/screenshots/5-mobile.png) |
+| Sign in | Filter by status |
+|---|---|
+| ![Sign in](docs/screenshots/1-sign-in.png) | ![Filter](docs/screenshots/4-filter-interview.png) |
 
 ## Known limitations
 - The token is kept in `localStorage`, so a cross-site scripting bug could read it. An httpOnly cookie with CSRF protection would be safer.
