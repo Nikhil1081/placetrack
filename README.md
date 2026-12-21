@@ -101,9 +101,27 @@ MongoDB uses a `users` collection with a unique email index and an `applications
 
 ## Deployment
 
-The frontend can be published to GitHub Pages with the manual workflow in `.github/workflows/pages.yml`. First deploy the API using `render.yaml`, then in repository Settings → Pages set the build-and-deployment source to **GitHub Actions**. Run the workflow with the Render API URL including `/api` as `api_url` (for example, `https://your-service.onrender.com/api`).
+| Part | Where | Config |
+|---|---|---|
+| Frontend | Firebase Hosting | `client/firebase.json`, `client/.firebaserc`, `client/.env.production` |
+| API | Render free web service (Singapore) | `render.yaml` |
+| Database | MongoDB Atlas free M0 cluster (Singapore) | `MONGODB_URI` in Render's environment settings |
 
-Render does not host MongoDB for this service. Create a MongoDB Atlas database named `placetrack`, then set `MONGODB_URI` in the Render service's private environment settings. Also set `CLIENT_ORIGIN=https://nikhil1081.github.io`; Render generates the `JWT_SECRET` from the Blueprint. Keep the Atlas user password only in the Atlas connection string stored in Render's environment settings. Restrict Atlas network access to the Render service's outbound IP ranges where available. Do not commit database credentials or place secrets in the frontend. The free Render web service may sleep when idle.
+**API (Render).** Created from `render.yaml`. `MONGODB_URI` (the Atlas connection string, ending in `/placetrack`) is set only in Render's private environment settings; Render generates `JWT_SECRET`. `CLIENT_ORIGIN` lists the frontend URLs allowed by CORS, separated by commas.
+
+**Database (Atlas).** A database user with `readWrite` on `placetrack` only. Atlas network access must allow Render's outbound IP addresses (Render dashboard → the service → Connect → Outbound).
+
+**Frontend (Firebase Hosting).** `client/.env.production` points the build at the Render API. From `client/`:
+```bash
+npm run build
+npx firebase-tools login
+npx firebase-tools deploy --only hosting
+```
+If your Firebase project ID differs from `placetrack-nikhil`, change it in `client/.firebaserc` and in `CLIENT_ORIGIN`.
+
+The GitHub Pages workflow in `.github/workflows/pages.yml` remains as an alternative frontend host.
+
+Render's free tier sleeps after about 15 minutes idle, so the first request after a pause can take up to a minute. Credentials are never committed.
 
 ## Screenshots
 Captured from the locally running Vite frontend (`localhost:5173`) and API (`localhost:5000`) with temporary sample data.

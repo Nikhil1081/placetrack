@@ -10,6 +10,8 @@ import { authRoutes } from './routes/auth.js';
 export function createApp(config) {
   const app = express();
 
+  // Render puts one proxy in front of the app; this lets the rate limiter see real client IPs.
+  app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({ origin: config.clientOrigin }));
   app.use(express.json({ limit: '20kb' }));

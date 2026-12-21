@@ -9,5 +9,7 @@ export function loadConfig(source = process.env) {
     throw new Error('JWT_SECRET must be at least 32 characters (see .env.example)');
   }
 
-  return { port: Number(PORT), mongoUri: MONGODB_URI, jwtSecret: JWT_SECRET, clientOrigin: CLIENT_ORIGIN };
+  // CLIENT_ORIGIN may list several allowed frontend origins, separated by commas.
+  const clientOrigin = CLIENT_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean);
+  return { port: Number(PORT), mongoUri: MONGODB_URI, jwtSecret: JWT_SECRET, clientOrigin };
 }
