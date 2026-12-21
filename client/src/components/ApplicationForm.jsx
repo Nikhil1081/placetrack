@@ -37,9 +37,16 @@ export default function ApplicationForm({ application, onSave, onClose }) {
   }
 
   return (
-    <dialog ref={dialog} onClose={onClose}>
-      <form onSubmit={submit} noValidate>
-        <h2>{application.id ? 'Edit application' : 'Add application'}</h2>
+    <dialog ref={dialog} className="application-dialog" onClose={onClose} aria-labelledby="application-form-title">
+      <form className="dialog-form" onSubmit={submit} noValidate>
+        <div className="dialog-heading">
+          <div>
+            <p className="eyebrow">{application.id ? 'UPDATE YOUR PIPELINE' : 'NEW OPPORTUNITY'}</p>
+            <h2 id="application-form-title">{application.id ? 'Edit application' : 'Add application'}</h2>
+            <p className="muted">Keep the important details and next step together.</p>
+          </div>
+          <button className="close-button" type="button" aria-label="Close dialog" onClick={onClose}>×</button>
+        </div>
         {error && <p className="alert" role="alert">{error.message}</p>}
         <Field label="Company" error={error?.fields?.company}>
           <input {...bind('company')} />

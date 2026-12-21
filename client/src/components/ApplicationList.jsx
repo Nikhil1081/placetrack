@@ -9,22 +9,28 @@ export default function ApplicationList({ items, onStatusChange, onEdit, onDelet
         const overdue =
           item.nextDate && item.nextDate < today && !CLOSED_STATUSES.includes(item.status);
         return (
-          <li key={item.id} className="card item">
+          <li key={item.id} className={`card item ${overdue ? 'item-overdue' : ''}`}>
+            <div className="company-mark" aria-hidden="true">
+              {item.company.trim().charAt(0).toUpperCase()}
+            </div>
             <div className="info">
               <h3>{item.company}</h3>
-              <p>{item.role}</p>
-              {item.nextDate && (
-                <p className={overdue ? 'error' : 'muted'}>
-                  {formatDate(item.nextDate)}
-                  {overdue && ' (overdue)'}
-                </p>
-              )}
+              <p className="role-name">{item.role}</p>
+              <div className="application-meta">
+                {item.nextDate && (
+                  <span className={`deadline ${overdue ? 'error' : ''}`}>
+                    <span aria-hidden="true">◷</span>
+                    {formatDate(item.nextDate)}
+                    {overdue && ' · overdue'}
+                  </span>
+                )}
+                {item.link && <a href={item.link} target="_blank" rel="noreferrer">View role ↗</a>}
+              </div>
               {item.notes && <p className="muted notes">{item.notes}</p>}
-              {item.link && (
-                <a href={item.link} target="_blank" rel="noreferrer">Job link</a>
-              )}
             </div>
-            <div className="actions">
+            <div className="item-actions">
+              <label className={`status-control status-${item.status.toLowerCase()}`}>
+                <span className="status-dot" aria-hidden="true" />
               <select
                 aria-label={`Status of ${item.company}`}
                 value={item.status}
@@ -32,8 +38,9 @@ export default function ApplicationList({ items, onStatusChange, onEdit, onDelet
               >
                 {STATUSES.map((status) => <option key={status}>{status}</option>)}
               </select>
-              <button onClick={() => onEdit(item)}>Edit</button>
-              <button className="danger" onClick={() => onDelete(item)}>Delete</button>
+              </label>
+              <button className="quiet-button" onClick={() => onEdit(item)}>Edit</button>
+              <button className="quiet-button delete-button" onClick={() => onDelete(item)}>Delete</button>
             </div>
           </li>
         );

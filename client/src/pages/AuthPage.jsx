@@ -26,10 +26,37 @@ export default function AuthPage() {
   }
 
   return (
-    <main className="auth">
-      <form className="card" onSubmit={submit} noValidate>
-        <h1>PlaceTrack</h1>
-        <p className="muted">Never miss a placement deadline.</p>
+    <main className="auth-page">
+      <section className="auth-story" aria-label="About PlaceTrack">
+        <div className="brand brand-light">
+        <span className="brand-mark" aria-hidden="true">P</span>
+        <span>placetrack</span>
+        </div>
+        <div className="story-copy">
+        <p className="eyebrow">YOUR CAREER, IN MOTION</p>
+        <h2>Make every opportunity <em>count.</em></h2>
+        <p className="story-description">
+          One calm place for the follow-ups, interviews and little wins that move you forward.
+        </p>
+        <div className="story-note">
+          <span className="story-note-mark" aria-hidden="true">↗</span>
+          <span>From first application to the offer you have been working for.</span>
+        </div>
+        </div>
+        <p className="story-footer"><span /> Built for your next chapter</p>
+        <div className="story-orbit story-orbit-one" aria-hidden="true" />
+        <div className="story-orbit story-orbit-two" aria-hidden="true" />
+      </section>
+
+      <section className="auth-panel" aria-label={registering ? 'Create your account' : 'Sign in'}>
+        <form className="auth-card" onSubmit={submit} noValidate>
+        <p className="eyebrow">{registering ? 'START YOUR JOURNEY' : 'WELCOME BACK'}</p>
+        <h1>{registering ? 'A fresh start, all in one place.' : 'Your next move starts here.'}</h1>
+        <p className="auth-intro">
+          {registering
+            ? 'Create an account and bring your opportunities into focus.'
+            : 'Sign in to pick up right where your career plans left off.'}
+        </p>
         {error && <p className="alert" role="alert">{error.message}</p>}
         {registering && (
           <Field label="Name" error={error?.fields?.name}>
@@ -51,6 +78,8 @@ export default function AuthPage() {
         <button className="primary" disabled={busy}>
           {busy ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
         </button>
+          <p className="auth-switch">
+        {registering ? 'Already have an account?' : 'New to PlaceTrack?'}
         <button
           type="button"
           className="link"
@@ -59,9 +88,13 @@ export default function AuthPage() {
             setError(null);
           }}
         >
-          {registering ? 'I already have an account' : 'Create a new account'}
+          {registering ? 'Sign in' : 'Create an account'}
         </button>
-      </form>
+          </p>
+          <p className="auth-security"><span aria-hidden="true">●</span> Your application data stays private to you.</p>
+        </form>
+        <p className="auth-legal">A little structure goes a long way.</p>
+      </section>
     </main>
   );
 }
