@@ -83,7 +83,7 @@ This runs 11 integration tests against a real PostgreSQL database named `placetr
 
 The tests cover registration, sign-in, rejected tokens, create/update/delete, access between users, invalid input (including unknown update fields), search/sort/pagination, the summary, clearing a date, literal `%`/`_` in search, and cascading deletes. The main screens were also checked in Chrome at desktop and phone widths.
 
-To run the schema test without PostgreSQL, use `node --test tests/validation.test.js` from `server/`. In this development environment, that test passed; the integration tests could not run because PostgreSQL was unavailable at `127.0.0.1:5432`.
+To run the schema test without PostgreSQL, use `node --test tests/validation.test.js` from `server/`. The full suite was verified against a local PostgreSQL 16 test database using `TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5433/placetrack_test`; all 12 tests passed.
 
 ## CodeZero AI IDE usage
 
