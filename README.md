@@ -2,6 +2,9 @@
 
 A MERN app (MongoDB, Express, React, Node.js) that helps students track internship and placement applications, so assessment and interview deadlines are not lost across emails and portals.
 
+**Live demo:** https://placetrack-nikhil.web.app  
+**API:** https://placetrack-api-kjj3.onrender.com/api/health (free tier: the first request after a pause can take up to a minute)
+
 ## Features
 - Register and sign in (bcrypt password hashing, JWT sessions)
 - Add, edit and delete applications with company, role, status, date, job link and notes
