@@ -90,10 +90,15 @@ On a 390px screen the action buttons squeezed the application text into a very n
 `users` 1—N `applications` 1—N `application_history`. Foreign keys cascade on delete, `status` has a CHECK constraint, and `next_date` is a `date` column. Creating an application and its first history row happen in one transaction; an update locks the row (`FOR UPDATE`) before comparing statuses. All values reach SQL as `$n` parameters; only a fixed allow-list of column names is ever placed in query text.
 
 ## Screenshots
-![Dashboard](docs/screenshots/dashboard.png)
-![Validation](docs/screenshots/validation.png)
-![Sign up](docs/screenshots/register.png)
-![Mobile](docs/screenshots/mobile.png)
+Taken from the app running locally (production build on `localhost:5173`, API on `localhost:5000`, PostgreSQL 17).
+
+| Dashboard | Validation |
+|---|---|
+| ![Dashboard](docs/screenshots/2-dashboard.png) | ![Validation](docs/screenshots/3-validation.png) |
+
+| Sign in | Filter by status | Phone |
+|---|---|---|
+| ![Sign in](docs/screenshots/1-sign-in.png) | ![Filter](docs/screenshots/4-filter-interview.png) | ![Mobile](docs/screenshots/5-mobile.png) |
 
 ## Known limitations
 - The token is kept in `localStorage`, so a cross-site scripting bug could read it. An httpOnly cookie with CSRF protection would be safer.
