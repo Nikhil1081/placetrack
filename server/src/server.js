@@ -4,7 +4,7 @@ import { loadConfig } from './config/env.js';
 
 async function start() {
   const config = loadConfig();
-  await connectDatabase(config.databaseUrl);
+  await connectDatabase(config.mongoUri);
   createApp(config).listen(config.port, () => {
     console.log(`PlaceTrack API listening on port ${config.port}`);
   });

@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import { pool } from './config/db.js';
+import { pingDatabase } from './config/db.js';
 import { errorHandler, notFound } from './middleware/error.js';
 import { applicationRoutes } from './routes/applications.js';
 import { authRoutes } from './routes/auth.js';
@@ -15,7 +15,7 @@ export function createApp(config) {
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/api/health', async (req, res) => {
-    const up = await pool.query('SELECT 1').then(() => true, () => false);
+    const up = await pingDatabase().then(() => true, () => false);
     res.status(up ? 200 : 503).json({ status: up ? 'ok' : 'database unavailable' });
   });
 

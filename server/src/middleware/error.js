@@ -17,8 +17,7 @@ export function errorHandler(error, req, res, next) {
   if (error.type === 'entity.too.large') {
     return res.status(413).json({ message: 'Request body is too large' });
   }
-  // 23505 is PostgreSQL's unique-violation code (duplicate email).
-  if (error.code === '23505') {
+  if (error.code === 11000) {
     return res.status(409).json({ message: 'An account with this email already exists' });
   }
 

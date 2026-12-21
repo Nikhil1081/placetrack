@@ -1,44 +1,41 @@
 import bcrypt from 'bcryptjs';
+import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { pool } from '../config/db.js';
+import { getDatabase } from '../config/db.js';
 import { HttpError } from '../utils/HttpError.js';
 
 // Express 5 forwards rejected promises to the error handler, so no try/catch is needed.
 export function createAuthController({ jwtSecret }) {
   const session = (user) => ({
-    token: jwt.sign({ sub: user.id }, jwtSecret, { algorithm: 'HS256', expiresIn: '7d' }),
-    user: { id: user.id, name: user.name, email: user.email },
+    token: jwt.sign({ sub: user._id }, jwtSecret, { algorithm: 'HS256', expiresIn: '7d' }),
+    user: { id: user._id, name: user.name, email: user.email },
   });
 
   return {
     async register(req, res) {
       const { name, email, password } = req.valid.body;
       const passwordHash = await bcrypt.hash(password, 12);
-      // The UNIQUE constraint on email rejects duplicates, even for simultaneous requests.
-      const { rows } = await pool.query(
-        'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email',
-        [name, email, passwordHash],
-      );
-      res.status(201).json(session(rows[0]));
+      const user = { _id: randomUUID(), name, email, passwordHash, createdAt: new Date() };
+      await getDatabase().collection('users').insertOne(user);
+      res.status(201).json(session(user));
     },
 
     async login(req, res) {
       const { email, password } = req.valid.body;
-      const { rows } = await pool.query(
-        'SELECT id, name, email, password_hash FROM users WHERE email = $1',
-        [email],
-      );
-      const user = rows[0];
-      const matches = user && (await bcrypt.compare(password, user.password_hash));
+      const user = await getDatabase().collection('users').findOne({ email });
+      const matches = user && (await bcrypt.compare(password, user.passwordHash));
       // Same message for both cases, so the response does not reveal which emails exist.
       if (!matches) throw new HttpError(401, 'Incorrect email or password');
       res.json(session(user));
     },
 
     async me(req, res) {
-      const { rows } = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [req.userId]);
-      if (!rows[0]) throw new HttpError(401, 'Account no longer exists');
-      res.json({ user: rows[0] });
+      const user = await getDatabase().collection('users').findOne(
+        { _id: req.userId },
+        { projection: { name: 1, email: 1 } },
+      );
+      if (!user) throw new HttpError(401, 'Account no longer exists');
+      res.json({ user: { id: user._id, name: user.name, email: user.email } });
     },
   };
 }

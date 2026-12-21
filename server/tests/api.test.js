@@ -1,13 +1,14 @@
-// Integration tests: real HTTP requests against a real PostgreSQL test database.
+// Integration tests: real HTTP requests against a dedicated MongoDB test database.
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { createApp } from '../src/app.js';
-import { closeDatabase, connectDatabase, pool } from '../src/config/db.js';
+import { closeDatabase, connectDatabase, getDatabase } from '../src/config/db.js';
 
-const uri = process.env.TEST_DATABASE_URL ?? 'postgresql://postgres@127.0.0.1:5432/placetrack_test';
+const uri = process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27017/placetrack_test';
 const config = { jwtSecret: 'test-secret-that-is-at-least-32-characters', clientOrigin: '*' };
 let server;
 let base;
+let connected = false;
 
 async function api(path, { method = 'GET', token, body, raw } = {}) {
   const response = await fetch(`${base}/api${path}`, {
@@ -34,29 +35,46 @@ const add = (token, body) =>
   api('/applications', { method: 'POST', token, body: { company: 'Acme', role: 'Intern', ...body } });
 
 before(async () => {
-  // Tables are emptied, so refuse anything that is not clearly a test database.
-  assert.match(uri, /_test($|\?)/, 'TEST_DATABASE_URL must name a database ending in _test');
+  // The test suite deletes documents, so refuse anything not clearly named as a test database.
+  assert.match(uri, /\/[^/?]+_test(?:\?|$)/, 'TEST_MONGODB_URI must name a database ending in _test');
   await connectDatabase(uri);
+  connected = true;
   server = createApp(config).listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE users CASCADE');
+  const database = getDatabase();
+  await Promise.all([
+    database.collection('users').deleteMany({}),
+    database.collection('applications').deleteMany({}),
+  ]);
 });
 
 after(async () => {
-  await pool.query('TRUNCATE users CASCADE');
-  server.close();
+  if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  if (connected) {
+    const database = getDatabase();
+    await Promise.all([
+      database.collection('users').deleteMany({}),
+      database.collection('applications').deleteMany({}),
+    ]);
+  }
   await closeDatabase();
 });
 
 describe('authentication', () => {
+  test('reports database health', async () => {
+    const health = await api('/health');
+    assert.equal(health.status, 200);
+    assert.deepEqual(health.data, { status: 'ok' });
+  });
+
   test('registers, hashes the password and signs in', async () => {
     await signUp('a@example.com');
-    const { rows } = await pool.query("SELECT password_hash FROM users WHERE email = 'a@example.com'");
-    assert.notEqual(rows[0].password_hash, 'password123');
-    assert.match(rows[0].password_hash, /^\$2[aby]\$12\$/);
+    const user = await getDatabase().collection('users').findOne({ email: 'a@example.com' });
+    assert.notEqual(user.passwordHash, 'password123');
+    assert.match(user.passwordHash, /^\$2[aby]\$12\$/);
 
     const login = await api('/auth/login', {
       method: 'POST',
@@ -65,7 +83,7 @@ describe('authentication', () => {
     assert.equal(login.status, 200);
     const me = await api('/auth/me', { token: login.data.token });
     assert.equal(me.data.user.email, 'a@example.com');
-    assert.equal(me.data.user.password_hash, undefined);
+    assert.equal(me.data.user.passwordHash, undefined);
   });
 
   test('rejects duplicate email, wrong password and weak input', async () => {
@@ -170,17 +188,20 @@ describe('applications', () => {
   test('searches, filters, sorts and paginates', async () => {
     const token = await signUp('a@example.com');
     await add(token, { company: 'zeta', nextDate: '2026-12-25' });
-    await add(token, { company: 'Alpha (India)', status: 'Applied' });
+    await add(token, { company: 'alpha (India)', status: 'Applied' });
     await add(token, { company: 'beta', nextDate: '2026-12-18' });
+    await add(token, { company: 'Apple' });
 
     const names = async (query) =>
       (await api(`/applications?${query}`, { token })).data.items.map((i) => i.company);
 
-    assert.deepEqual(await names('sort=company'), ['Alpha (India)', 'beta', 'zeta']);
-    assert.deepEqual(await names('sort=date'), ['beta', 'zeta', 'Alpha (India)']);
-    assert.deepEqual(await names('status=Applied'), ['Alpha (India)']);
-    assert.deepEqual(await names('search=(india'), ['Alpha (India)']);
-    assert.deepEqual(await names('sort=company&limit=2&page=2'), ['zeta']);
+    assert.deepEqual(await names('sort=company'), ['alpha (India)', 'Apple', 'beta', 'zeta']);
+    const dateSorted = await names('sort=date');
+    assert.deepEqual(dateSorted.slice(0, 2), ['beta', 'zeta']);
+    assert.deepEqual(new Set(dateSorted.slice(2)), new Set(['alpha (India)', 'Apple']));
+    assert.deepEqual(await names('status=Applied'), ['alpha (India)']);
+    assert.deepEqual(await names('search=(india'), ['alpha (India)']);
+    assert.deepEqual(await names('sort=company&limit=2&page=2'), ['beta', 'zeta']);
     assert.equal((await api('/applications?limit=1000', { token })).status, 400);
   });
 
@@ -203,7 +224,7 @@ describe('applications', () => {
 });
 
 describe('database behaviour', () => {
-  test('clears a date, and treats LIKE characters in search literally', async () => {
+  test('clears a date and treats search punctuation literally', async () => {
     const token = await signUp('a@example.com');
     const { data } = await add(token, { company: '100%_Match', nextDate: '2026-12-20' });
     await add(token, { company: 'Other' });
@@ -214,12 +235,13 @@ describe('database behaviour', () => {
     assert.deepEqual(found.data.items.map((i) => i.company), ['100%_Match']);
   });
 
-  test('deleting an account\'s data cascades to status history', async () => {
+  test('deleting an application removes its embedded status history', async () => {
     const token = await signUp('a@example.com');
     const { data } = await add(token);
     await api(`/applications/${data.id}`, { method: 'PATCH', token, body: { status: 'Offer' } });
+    const collection = getDatabase().collection('applications');
+    assert.equal((await collection.findOne({ _id: data.id })).history.length, 2);
     await api(`/applications/${data.id}`, { method: 'DELETE', token });
-    const { rows } = await pool.query('SELECT count(*)::int AS n FROM application_history');
-    assert.equal(rows[0].n, 0);
+    assert.equal(await collection.countDocuments({}), 0);
   });
 });
